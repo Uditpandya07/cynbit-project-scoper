@@ -7,6 +7,7 @@ const LeadSchema = z.object({
   email: z.string().trim().email().max(120),
   brief: z.string().trim().min(20).max(1500),
   scope: z.record(z.string(), z.unknown()),
+  shareUrl: z.string().url().max(8000),
   website: z.string().max(0).optional(), // honeypot: real users leave it empty
 });
 

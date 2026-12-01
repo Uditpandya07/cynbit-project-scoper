@@ -1,6 +1,6 @@
 # Technical report: AI Project Scoper for cynbit.in
 
-**Candidate:** Udit Pandya · **Role:** Full Stack Developer Intern · **Repo:** _add GitHub URL_ · **Live:** _add Vercel URL_
+**Candidate:** Udit Pandya · **Role:** Full Stack Developer Intern · **Repo:** not published from this environment · **Live:** not deployed from this environment
 
 ## 1. Problem statement
 Cynbit sells AI automation and custom software. I reviewed the Services and Contact pages as a prospective client and as a developer.
@@ -9,7 +9,7 @@ Cynbit sells AI automation and custom software. I reviewed the Services and Cont
 - **The Contact page asks for a free-text message** (name, email, optional company and industry, message). It promises "a tailored strategic overview before we connect", but the visitor gets nothing back until a human replies, and the team receives unstructured text to qualify by hand.
 - **Result:** high friction for visitors who cannot yet articulate requirements, and low-signal leads for the team.
 
-*Baseline metrics:* add Lighthouse and conversion numbers here if you measure them; I did not have access to Cynbit's analytics.
+*Baseline metrics:* not measured; this repository does not claim conversion or Lighthouse figures without a deployed URL.
 
 **Proposed improvement:** a "Project scoper" that turns a short description into a structured draft scope instantly, then submits it as a structured lead. It delivers the promised overview at the moment of highest intent and gives the team a pre-qualified brief.
 

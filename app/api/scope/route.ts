@@ -1,12 +1,2 @@
-import { NextRequest, NextResponse } from "next/server";
-import { BriefSchema, makeScope } from "../../../lib/scope";
-import { limited } from "../../../lib/ratelimit";
-
-export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  if (limited(`scope:${ip}`)) return NextResponse.json({ error: "Too many requests. Try again in a minute." }, { status: 429 });
-  const body = await req.json().catch(() => null);
-  const parsed = BriefSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
-  return NextResponse.json(await makeScope(parsed.data));
-}
+import{NextRequest,NextResponse}from"next/server";import{BriefSchema,makeScope}from"../../../lib/scope";import{limited}from"../../../lib/ratelimit";
+export async function POST(req:NextRequest){const ip=req.headers.get("x-forwarded-for")?.split(",")[0].trim()??"local";if(limited(`scope:${ip}`))return NextResponse.json({error:"Too many requests. Try again in a minute."},{status:429});const length=Number(req.headers.get("content-length")??0);if(length>8000)return NextResponse.json({error:"Project description is too large."},{status:413});const parsed=BriefSchema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0].message},{status:400});const encoder=new TextEncoder();const stream=new ReadableStream({async start(controller){controller.enqueue(encoder.encode(`data: ${JSON.stringify({type:"started"})}\n\n`));const scope=await makeScope(parsed.data);for(let i=0;i<scope.phases.length;i++)controller.enqueue(encoder.encode(`data: ${JSON.stringify({type:"station",phase:scope.phases[i]})}\n\n`));controller.enqueue(encoder.encode(`data: ${JSON.stringify({type:"complete",scope})}\n\n`));controller.close()}});return new Response(stream,{headers:{"content-type":"text/event-stream","cache-control":"no-cache, no-transform","x-content-type-options":"nosniff"}})}
