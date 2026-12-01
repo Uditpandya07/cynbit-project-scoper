@@ -1,39 +1,44 @@
-# Cynbit Project Scoper (assessment prototype)
+# Cynbit project scoper
 
-An AI-assisted intake tool for cynbit.in. A visitor describes a project and gets a draft scope: services, stack, phased timeline, and clarifying questions. They can send it to Cynbit as a structured lead.
+A route-first project intake prototype for Cynbit. A visitor describes an initiative and receives a practical, shareable delivery route before deciding whether to contact the team.
 
-**Live demo:** not deployed from this environment · **Report:** [REPORT.md](./REPORT.md)
+**Live prototype:** https://cynbit-project-scoper.vercel.app/  
+**Technical report:** [REPORT.md](./REPORT.md)
+
+## 60-second tour
+
+1. Open `/?service=ai-agents` from a service CTA, or write a project brief.
+2. Select budget and timeline, then choose **Generate scope**.
+3. Inspect focusable route stations, copy a self-contained share link, print a proposal, or send the structured scope to Cynbit.
 
 ## Run locally
+
 ```bash
 npm install
-cp .env.example .env.local   # optional; app works without keys
-npm run dev                  # http://localhost:3000
-npm test                     # rules-engine unit tests (Node 22+)
+npm run dev
+npm test
+npm run build
 ```
 
-## Modes
-| Env vars | Scoping | Leads |
+## Configuration
+
+| Variable | Purpose | Required |
 |---|---|---|
-| none | Rules engine | Validated, logged to server console |
-| `ANTHROPIC_API_KEY` | LLM, schema-validated, falls back to rules on any failure | as above |
-| `SUPABASE_URL` + `SUPABASE_SERVICE_KEY` | as above | Stored in `leads` table |
+| `SUPABASE_URL` | Supabase REST endpoint for lead storage | No |
+| `SUPABASE_SERVICE_KEY` | Server-only Supabase service key | No |
+| `NEXT_PUBLIC_SITE_URL` | Canonical deployed URL for social metadata | No |
 
-## Integration
+Without Supabase, a lead is validated then logged in demo mode; the interface clearly says it was not stored. Never expose the service key through a `NEXT_PUBLIC_` variable.
 
-Point an existing service CTA at `/?service=ai-agents`. The generated scope can be copied as a validated, versioned URL; no database is required for sharing.
+## Integrating with cynbit.in
 
-```sql
-create table leads (id bigint generated always as identity primary key, created_at timestamptz default now(),
-  name text, email text, brief text, scope jsonb);
-alter table leads enable row level security; -- service key bypasses RLS; no public policies
-```
+Point a relevant service CTA at `https://cynbit-project-scoper.vercel.app/?service=ai-agents`. The resulting scope uses a validated, versioned URL parameter, so a visitor can share it without an account or database record.
 
-## Deploy
-Import the repo in Vercel (framework preset: Next.js), add the env vars you want, deploy.
+## Technical outline
 
-## Structure
-- `lib/scope.ts` schemas, Cynbit service catalogue, rules engine, LLM adapter
-- `lib/ratelimit.ts` fixed-window limiter
-- `app/api/scope`, `app/api/lead` validated route handlers
-- `app/page.tsx` the scoper UI
+- `lib/scope.ts`: input schemas and deterministic service/risk/integration rules.
+- `lib/map-layout.ts`: pure map geometry.
+- `lib/share.ts`: validated versioned share-link encoding.
+- `app/api/scope`: rate-limited SSE scope generation.
+- `app/api/lead`: validated honeypot-protected lead endpoint.
+- `app/page.tsx`: accessible transit-route interface and print proposal view.

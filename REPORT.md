@@ -1,45 +1,74 @@
-# Technical report: AI Project Scoper for cynbit.in
+# Technical report: Cynbit project scoper
 
-**Candidate:** Udit Pandya · **Role:** Full Stack Developer Intern · **Repo:** not published from this environment · **Live:** not deployed from this environment
+**Candidate:** Udit Pandya  
+**Role:** Full Stack Developer Intern  
+**Repository:** https://github.com/Uditpandya07/cynbit-project-scoper  
+**Live prototype:** https://cynbit-project-scoper.vercel.app/
 
-## 1. Problem statement
-Cynbit sells AI automation and custom software. I reviewed the Services and Contact pages as a prospective client and as a developer.
+## Problem statement
 
-- **Every service block ends in a generic "Inquire" or "Start discovery" button.** The visitor has already told the site what they care about by scrolling to a service, but that context is lost.
-- **The Contact page asks for a free-text message** (name, email, optional company and industry, message). It promises "a tailored strategic overview before we connect", but the visitor gets nothing back until a human replies, and the team receives unstructured text to qualify by hand.
-- **Result:** high friction for visitors who cannot yet articulate requirements, and low-signal leads for the team.
+Cynbit sells AI automation and custom software, but a prospective visitor reaching a service page is typically sent to a generic enquiry or discovery action. That loses the context implied by the service they were exploring. The contact journey also starts from a free-text message: useful for the team eventually, but not immediately useful to a visitor who is still turning an idea into a project.
 
-*Baseline metrics:* not measured; this repository does not claim conversion or Lighthouse figures without a deployed URL.
+This prototype improves that first high-intent moment. It gives a visitor a practical draft route before a sales conversation: relevant capabilities, delivery phases, a time estimate, delivery risks, and the questions that need answering first. If the visitor chooses to continue, Cynbit receives the same structured route with their contact details.
 
-**Proposed improvement:** a "Project scoper" that turns a short description into a structured draft scope instantly, then submits it as a structured lead. It delivers the promised overview at the moment of highest intent and gives the team a pre-qualified brief.
+The product hypothesis is simple: a useful artifact is a better bridge from browsing to a qualified conversation than a blank contact form.
 
-## 2. Stack and rationale
-| Choice | Why |
+## Product approach
+
+I deliberately did not make another generic AI chat interface or estimate card. The scope is presented as a transit route:
+
+- Each phase is a station and project duration determines station spacing.
+- Service capabilities are coloured lines running through shared delivery stages.
+- Selecting or focusing a station reveals its outcome and the relevant risk.
+- Budget and timeline choices alter the generated plan, so the route reflects an actual planning trade-off rather than decorative output.
+
+This gives the tool one memorable visual idea while keeping the rest of the interaction calm and direct. The page works on mobile, has keyboard-operable SVG stations and a text alternative, honours reduced-motion preferences, and has a print stylesheet for a one-page proposal.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Visitor brief] --> B[POST /api/scope]
+  B --> C[Zod validation + rate limit]
+  C --> D[Deterministic rules engine]
+  D --> E[SSE station events]
+  E --> F[Accessible route map]
+  F --> G[Share link / print]
+  F --> H[POST /api/lead]
+  H --> I[Console demo log or Supabase]
+```
+
+The client receives server-sent events from `/api/scope`, including individual phase events followed by the completed scope. This keeps the interaction ready for a future model provider while preserving the same experience in demo mode.
+
+## Stack and implementation
+
+| Choice | Reason |
 |---|---|
-| Next.js 16 (App Router) + TypeScript | Listed in Cynbit's own stack; route handlers give frontend and backend in one deployable unit |
-| Zod 4 | One schema validates untrusted input *and* LLM output, so malformed model responses cannot reach the UI |
-| Anthropic Messages API (optional) | Generates the scope; key is server-side only |
-| Rules engine fallback | App works with no key, no network, or an LLM failure; also makes tests deterministic |
-| Supabase REST (optional) | Lead storage without an ORM for a prototype; Cynbit already lists Supabase and PostgreSQL |
-| Vercel | Zero-config Next.js hosting |
+| Next.js 16, React 19, TypeScript | One deployable application with typed UI and server routes. |
+| Zod 4 | Validates untrusted visitor input, share-link payloads, and lead data. |
+| Deterministic rules engine | Works without a key or network dependency and makes the prototype demonstrable on every deployment. |
+| SVG and CSS | Keeps the map responsive, accessible, printable, and lightweight without a charting dependency. |
+| Vercel | Provides a straightforward Next.js deployment from the GitHub main branch. |
 
-## 3. Implementation
-1. **Input validation** (`lib/scope.ts`): brief 20–1,500 chars; budget and timeline are enums.
-2. **Scoping:** `makeScope` tries the LLM first. The prompt wraps the brief in tags and tells the model to treat it as data; output must parse as JSON and pass `LlmSchema` (service ids restricted to Cynbit's catalogue, bounded phase weeks). Any failure (no key, timeout at 20 s, non-200, invalid JSON) falls back to `rulesScope`, which scores the brief against per-service keyword patterns and builds four phases, shortening the build phase for urgent timelines.
-3. **API** (`app/api/*`): both routes rate-limit by IP (8 scope requests per minute, 4 lead submissions), return typed error messages, and reject bots via a hidden honeypot field.
-4. **UI** (`app/page.tsx`): scope sheet with a proportional phase bar, service and stack tags, and questions to settle first. Labelled controls, visible focus, `aria-live` results, responsive layout, reduced-motion respected. The sheet states whether the draft came from the LLM or the rules engine and that an engineer confirms estimates.
-5. **Leads:** validated, then stored in Supabase when configured, else logged. The UI tells the visitor which happened, so demo mode never claims delivery.
+The rules engine recognises service needs such as AI agents, LLM automation, voice agents, product development, cloud delivery and legacy migration. It also detects CRM, WhatsApp, payment, ERP and email integrations, then adds integration or sensitive-data risks where appropriate. Timeline and a constrained budget influence the build duration.
 
-## 4. Results
-Verified locally on Node 22:
-- `npm test`: 4 of 4 pass (service mapping, default fallback, urgency shortens build, short-brief rejection).
-- `next build`: succeeds; `npm audit`: 0 vulnerabilities.
-- Live endpoint checks against the production build: valid brief returns a three-service scope; a 4-character brief returns 400 with a readable message; a lead returns 200; a honeypot submission returns 400; the ninth rapid request returns 429.
+Scopes can be copied as versioned, base64url-encoded query data. They are validated on load and require no database to share. The lead endpoint retains a honeypot, input validation, request-size guard, and IP-based in-memory rate limit. When Supabase is not configured, it tells the visitor honestly that the request was validated and logged only in demo mode.
 
-**Not yet verified:** the LLM path with a real API key, and Supabase storage. Both are isolated behind env vars and fall back safely.
+## Verification and results
 
-## 5. Limitations and next steps
-- The prototype is standalone; integrating it means mounting `/scope` in Cynbit's site and linking the "Inquire" buttons to it with the service pre-selected.
-- In-memory rate limiting is per instance; use Upstash/Redis in production.
-- Rules engine keywords are English-only and simple; the LLM path is the quality route.
-- Add an admin view of leads, email notification to opportunities@cynbit.in, and analytics events to measure scoper-to-lead conversion against the current form.
+Verified on December 1, 2026:
+
+- `npm run build` completed successfully.
+- `npm test` completed successfully: 5 of 5 tests passed.
+- The deployed homepage returned HTTP 200 and served the updated route-first interface.
+- A production `POST /api/scope` request returned a valid SSE stream: `started`, four station events, then `complete` with a structured scope.
+
+No Lighthouse score is reported because it has not been measured against the deployed site. No conversion, lead-volume, testimonial, LLM-provider, or Supabase-storage results are claimed because they have not been verified.
+
+## Limitations and next steps
+
+- The shipped prototype intentionally uses the deterministic planning engine. A production provider adapter should be added only with evaluation fixtures, output validation, and cost/latency monitoring.
+- In-memory limiting is per server instance. A production rollout should replace it with a shared service such as Upstash Redis.
+- Supabase lead storage remains optional and has not been configured for this demo.
+- The recommended site integration is to point relevant Cynbit service CTAs at `/?service=ai-agents` (and service-specific equivalents) so the visitor's existing context pre-populates the route.
+- The next meaningful measurement is the completion rate from scoped plan to submitted lead, compared with the existing contact route.
