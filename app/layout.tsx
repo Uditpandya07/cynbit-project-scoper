@@ -8,5 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><body>{children}</body></html>);
+  // Browser extensions can modify the document element before React hydrates.
+  // Limit suppression to this boundary; application markup remains checked normally.
+  return (<html lang="en" suppressHydrationWarning><body>{children}</body></html>);
 }
