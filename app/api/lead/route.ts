@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { limited } from "@/lib/ratelimit";
+import { limited } from "../../../lib/ratelimit";
 
 const LeadSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(120),
   brief: z.string().trim().min(20).max(1500),
-  scope: z.record(z.unknown()),
+  scope: z.record(z.string(), z.unknown()),
   website: z.string().max(0).optional(), // honeypot: real users leave it empty
 });
 

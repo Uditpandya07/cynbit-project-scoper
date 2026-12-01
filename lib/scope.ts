@@ -49,7 +49,7 @@ export function rulesScope(b: Brief): Scope {
   const stack = [...new Set(ids.flatMap((id) => CATALOG[id].stack))].slice(0, 8);
   const buildWeeks = Math.max(2, Math.round((2 + 2 * ids.length) * (b.urgency === "asap" ? 0.75 : 1)));
   return build({
-    summary: `A ${ids.map((i) => CATALOG[i].label.toLowerCase()).join(" + ")} engagement, scoped from your description.`,
+    summary: `Draft scope: ${ids.map((i) => CATALOG[i].label).join(" + ")}.`,
     services: ids, stack,
     phases: [
       { name: "Discovery and architecture", weeks: 1, outcome: "Agreed requirements, data model, and system diagram." },

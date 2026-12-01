@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { BriefSchema, makeScope } from "@/lib/scope";
-import { limited } from "@/lib/ratelimit";
+import { BriefSchema, makeScope } from "../../../lib/scope";
+import { limited } from "../../../lib/ratelimit";
 
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
